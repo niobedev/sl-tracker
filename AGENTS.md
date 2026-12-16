@@ -63,7 +63,7 @@ make prod-build
 make prod-push
 
 # On production server, pull and restart
-docker pull ghcr.io/niobedev/toral-house-dashboard:latest
+docker pull ghcr.io/niobedev/sl-tracker:latest
 docker compose up -d
 ```
 

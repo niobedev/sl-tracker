@@ -376,7 +376,7 @@ your-app.example.com {
 ```yaml
 services:
   app:
-    image: ghcr.io/niobedev/toral-house-dashboard:latest
+    image: ghcr.io/niobedev/sl-tracker:latest
     restart: unless-stopped
     environment:
       APP_ENV: prod
