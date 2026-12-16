@@ -15,6 +15,7 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            entry_point: App\Security\LoginEntryPoint
             custom_authenticators:
                 - App\Security\AutheliaAuthenticator
             form_login:
@@ -31,7 +32,9 @@ security:
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
-        - { path: ^/api, roles: PUBLIC_ACCESS }
+        # No login here because these controllers validate X-API-Key themselves.
+        # Every other /api route needs a logged-in user.
+        - { path: ^/api/(events|tracking-config|avatars|notification-channels)(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

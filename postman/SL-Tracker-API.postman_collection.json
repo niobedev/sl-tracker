@@ -46,7 +46,8 @@
       ]
     },
     {
-      "name": "Public Analytics",
+      "name": "Analytics (Login Required)",
+      "description": "Requires a logged-in session (cookie), not the API key. Anonymous requests get a 401.",
       "item": [
         {
           "name": "Live Visitors",
@@ -215,7 +216,8 @@
       ]
     },
     {
-      "name": "Avatar Profiles",
+      "name": "Avatar Profiles (Login Required)",
+      "description": "Requires a logged-in session (cookie), not the API key. Anonymous requests get a 401.",
       "item": [
         {
           "name": "Get Avatar Profile",

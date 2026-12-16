@@ -25,7 +25,7 @@ make test-coverage   # Run tests with coverage report
 **Key architectural decisions**:
 - EventRepository uses MySQL window functions (`LEAD`, `ROW_NUMBER`) for login/logout session pairing
 - All timestamps stored as UTC, converted to browser timezone via `<time data-local>` elements
-- API endpoints require `X-API-Key` header (configured via `API_SECRET_KEY` env var)
+- `/api/events`, `/api/tracking-config`, `/api/avatars` and `/api/notification-channels` require the `X-API-Key` header (configured via `API_SECRET_KEY` env var); all other `/api` routes require a logged-in user
 - Frontend: vanilla JS ES modules with Apache ECharts, no bundler
 
 ## Testing
@@ -80,5 +80,6 @@ APP_SECRET=your-app-secret
 
 - **Composer lock file**: Must be kept in sync with composer.json. If you edit composer.json manually, run `composer install` to regenerate it locally before building.
 - **Missing avatar stats**: The avatar detail page will 500 if an avatar has no events yet. Handle this by checking if `$stats` is null in the controller.
-- **API authentication**: All API endpoints (except login) require `X-API-Key` header. Without it, they return 401.
+- **API authentication**: New `/api` routes require login by default and return 401 otherwise. To make one key-authenticated, add it to the `PUBLIC_ACCESS` rule in `security.yaml` **and** call `ApiAuthService::validateApiKey()` in the controller.
+- **Stale test cache**: Tests run with debug off, so after changing `config/` delete `var/cache/test` or they use the old container.
 - **Event actions**: The database stores 'login'/'logout', but old code/comments may still use 'join'/'quit'.

@@ -162,11 +162,13 @@ The main dashboard shows:
 
 ### Authentication
 
-All API endpoints require an `X-API-Key` header:
+Events, tracking config, avatar management and notification channels require an `X-API-Key` header:
 
 ```bash
 curl -H "X-API-Key: your-api-key" https://your-domain.com/api/tracking-config
 ```
+
+The analytics endpoints require a logged-in user (session cookie or SSO) instead. Anonymous requests get a `401`, and the API key does not grant access to them.
 
 ### Endpoints
 
@@ -227,7 +229,7 @@ DELETE /api/notification-channels/{id}      # Delete channel
 POST /api/notification-channels/{id}/test   # Test notification
 ```
 
-#### Analytics Endpoints
+#### Analytics Endpoints (login required)
 
 ```http
 GET /api/live-visitors           # Currently online avatars
@@ -241,6 +243,8 @@ GET /api/concurrent              # Concurrent presence over time
 GET /api/duration-distribution   # Visit duration buckets
 GET /api/frequency-vs-duration   # Scatter plot
 GET /api/new-vs-returning        # New vs returning visitors
+GET /api/avatar/{key}            # Avatar stats and visit history
+GET /api/avatar/{key}/profile    # Refresh avatar profile from Second Life
 ```
 
 ## Development
@@ -341,15 +345,25 @@ The app's internal Caddy does not strip or modify these headers, so the responsi
 
 > **Caddy note:** In Caddy, `request_header` directives are executed *after* `forward_auth` in the handler chain. Do not place `request_header -Remote-User` in the same block as `forward_auth` — it will strip the header that `forward_auth` just set. Instead, rely on your auth provider (e.g. Authelia) overwriting the header via `copy_headers`, which takes precedence.
 
+> **Important:** The LSL script and other API clients authenticate with `X-API-Key` and cannot follow an SSO redirect, so the key-protected routes must bypass `forward_auth`. Bypass **only** those routes, never all of `/api/*`: the analytics routes need a logged-in user. Strip `Remote-User` on the bypassed routes, because no auth provider overwrites it there.
+
 **Authelia example** (Caddy `forward_auth`):
 
 ```caddyfile
 your-app.example.com {
-    forward_auth authelia:9091 {
-        uri /api/authz/forward-auth
-        copy_headers Remote-User Remote-Name Remote-Groups Remote-Email
+    @api_key path /api/events /api/tracking-config /api/avatars /api/avatars/* /api/notification-channels /api/notification-channels/*
+    handle @api_key {
+        reverse_proxy http://sl-tracker:80 {
+            header_up -Remote-User
+        }
     }
-    reverse_proxy http://sl-tracker:80
+    handle {
+        forward_auth authelia:9091 {
+            uri /api/authz/forward-auth
+            copy_headers Remote-User Remote-Name Remote-Groups Remote-Email
+        }
+        reverse_proxy http://sl-tracker:80
+    }
 }
 ```
 

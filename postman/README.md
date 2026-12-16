@@ -23,7 +23,9 @@ A comprehensive Postman collection for testing the SL Tracker API.
 ### Authentication
 - Login page (for reference)
 
-### Public Analytics (No API Key Required)
+### Analytics (Login Required)
+Log in at `{{baseUrl}}/login` first; these need the session cookie, not the API key.
+
 - `GET /api/live-visitors` - Currently online visitors
 - `GET /api/recent-visitors` - Visitors by time period
 - `GET /api/leaderboard` - Top visitors by visit count
@@ -36,7 +38,7 @@ A comprehensive Postman collection for testing the SL Tracker API.
 - `GET /api/frequency-vs-duration` - Frequency correlation
 - `GET /api/new-vs-returning` - Visitor breakdown
 
-### Avatar Profiles (No API Key Required)
+### Avatar Profiles (Login Required)
 - `GET /api/avatar/{key}/profile` - Fetch Second Life profile
 - `GET /api/avatar/{key}` - Get avatar stats & history
 - `GET /api/reminders/active` - Active reminders
@@ -121,6 +123,7 @@ To test the LSL script integration:
 ### 401 Unauthorized
 - Make sure `apiKey` is set in your environment
 - Verify the key matches `API_SECRET_KEY` in your `.env.local`
+- For Analytics and Avatar Profiles, log in first; the API key does not apply
 
 ### 404 Not Found
 - Check the URL path is correct
