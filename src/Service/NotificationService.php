@@ -9,6 +9,7 @@ class NotificationService
     public function __construct(
         private readonly TelegramNotifier $telegramNotifier,
         private readonly MatrixNotifier $matrixNotifier,
+        private readonly DiscordNotifier $discordNotifier,
     ) {}
 
     public function getNotifier(string $type): NotificationChannelInterface
@@ -16,7 +17,7 @@ class NotificationService
         return match($type) {
             NotificationChannel::TYPE_TELEGRAM => $this->telegramNotifier,
             NotificationChannel::TYPE_MATRIX => $this->matrixNotifier,
-            NotificationChannel::TYPE_DISCORD => throw new \InvalidArgumentException("Discord notifier not yet implemented"),
+            NotificationChannel::TYPE_DISCORD => $this->discordNotifier,
             default => throw new \InvalidArgumentException("Unknown notification channel type: {$type}")
         };
     }

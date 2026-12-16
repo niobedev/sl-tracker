@@ -6,7 +6,7 @@ A Symfony 8 application for tracking Second Life avatar login/logout events with
 
 - 🎯 Global avatar tracking via LSL script using `llRequestAgentData()`
 - 📊 Real-time analytics dashboard with interactive charts
-- 🔔 Multi-channel notifications (Telegram, Matrix)
+- 🔔 Multi-channel notifications (Telegram, Matrix, Discord)
 - 👥 Avatar management with Second Life profile integration
 - ⚙️ Configurable notification channels per avatar
 - 📈 Comprehensive analytics: online time, activity patterns, leaderboards
@@ -40,7 +40,7 @@ Telegram (send notifications)
 
 - `event` - Login/logout events with timestamps
 - `tracked_avatar` - Avatars being monitored
-- `notification_channel` - Notification destinations (Telegram, Matrix)
+- `notification_channel` - Notification destinations (Telegram, Matrix, Discord)
 - `avatar_profile` - Cached Second Life profile data (name, username, avatar image, bio)
 - `user` - Application users
 
@@ -119,6 +119,12 @@ Navigate to **Channels** page and create a notification channel:
   - Server URL: Your Matrix server (e.g., `https://matrix.example.com`)
   - Room ID: The Matrix room ID (e.g., `!abc123:example.com`)
   - Bot Token: Your Matrix bot access token
+
+**Discord:**
+- Name: e.g., "Discord Notifications"
+- Type: "discord"
+- Config:
+  - Webhook URL: In Discord, open Server Settings → Integrations → Webhooks, create a webhook for the channel and copy its URL. Add `?thread_id=<id>` to post into a thread.
 
 Click **Test** to verify the configuration.
 
@@ -436,6 +442,11 @@ make prod-push
 2. Verify server URL, room ID, and bot token are correct
 3. Ensure the bot is a member of the target room
 4. Check server logs for errors
+
+**Discord:**
+1. Test the channel via UI (Channels → Test button)
+2. Verify the webhook still exists in Discord and the URL was copied in full
+3. Check server logs for errors
 
 ### Database Issues
 

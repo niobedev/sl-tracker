@@ -28,6 +28,10 @@
                     <svg class="w-8 h-8 text-indigo-500" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M2 2h20v20H2V2zm8 18h2v-2h-2v2zm0-4h2v-2h-2v2zm-4 4h2v-2H6v2zm0-4h2v-2H6v2zm0-4h2V8H6v2zm4 0h2V8h-2v2zm4 8h2v-2h-2v2zm0-4h2v-2h-2v2zm0-4h2V8h-2v2z"/>
                     </svg>
+                    {% elseif channel.type == 'discord' %}
+                    <svg class="w-8 h-8 text-indigo-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+                    </svg>
                     {% else %}
                     <svg class="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
@@ -40,7 +44,7 @@
                         </span>
                     </div>
                 </div>
-                <button onclick="showEditModal({{ channel.id }}, '{{ channel.name|e('js') }}', '{{ channel.type|e('js') }}', {{ channel.enabled ? 'true' : 'false' }}, {{ channel.config|json_encode|raw }})"
+                <button onclick="showEditModal({{ channel.id }}, '{{ channel.name|e('js') }}', '{{ channel.type|e('js') }}', {{ channel.enabled ? 'true' : 'false' }}, {{ channel.config|json_encode }})"
                         class="text-gray-400 hover:text-gray-500">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
@@ -127,7 +131,7 @@
                                 required>
                             <option value="telegram">Telegram</option>
                             <option value="matrix">Matrix</option>
-                            <option value="discord" disabled>Discord (Coming Soon)</option>
+                            <option value="discord">Discord</option>
                         </select>
                     </div>
                     <div id="telegramFields">
@@ -185,6 +189,18 @@
                                    placeholder="your-bot-token"
                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white font-mono text-sm">
                         </div>
+                    </div>
+                    <div id="discordFields" class="hidden">
+                        <label for="webhookUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Webhook URL
+                        </label>
+                        <input type="text"
+                               id="webhookUrl"
+                               name="webhookUrl"
+                               placeholder="https://discord.com/api/webhooks/123456789/abcdef"
+                               pattern="https://((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+/[A-Za-z0-9_\-]+(\?thread_id=[0-9]+)?"
+                               title="A Discord webhook URL, like https://discord.com/api/webhooks/123456789/abcdef"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white font-mono text-sm">
                     </div>
                     <div class="flex items-center">
                         <input type="checkbox"
@@ -295,6 +311,18 @@
                                    required>
                         </div>
                     </div>
+                    <div id="editDiscordFields" class="hidden">
+                        <label for="editWebhookUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Webhook URL
+                        </label>
+                        <input type="text"
+                               id="editWebhookUrl"
+                               name="webhookUrl"
+                               placeholder="https://discord.com/api/webhooks/123456789/abcdef"
+                               pattern="https://((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+/[A-Za-z0-9_\-]+(\?thread_id=[0-9]+)?"
+                               title="A Discord webhook URL, like https://discord.com/api/webhooks/123456789/abcdef"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white font-mono text-sm">
+                    </div>
                     <div class="flex items-center">
                         <input type="checkbox"
                                id="editChannelEnabled"
@@ -324,6 +352,22 @@
 </div>
 
 <script>
+// Show only the fields of the given type. Hidden fields must not stay required, or the browser blocks the submit.
+function showTypeFields(groupIds, type) {
+    Object.entries(groupIds).forEach(([groupType, id]) => {
+        const group = document.getElementById(id);
+        const active = groupType === type;
+        group.classList.toggle('hidden', !active);
+        group.querySelectorAll('input').forEach(input => {
+            input.required = active;
+            input.disabled = !active;
+        });
+    });
+}
+
+const ADD_FIELDS = { telegram: 'telegramFields', matrix: 'matrixFields', discord: 'discordFields' };
+const EDIT_FIELDS = { telegram: 'editTelegramFields', matrix: 'editMatrixFields', discord: 'editDiscordFields' };
+
 function showAddModal() {
     document.getElementById('addModal').classList.remove('hidden');
     document.getElementById('channelName').focus();
@@ -333,8 +377,7 @@ function hideAddModal() {
     document.getElementById('addModal').classList.add('hidden');
     document.getElementById('addChannelForm').reset();
     document.getElementById('addError').classList.add('hidden');
-    document.getElementById('telegramFields').classList.remove('hidden');
-    document.getElementById('matrixFields').classList.add('hidden');
+    toggleTypeSpecificFields();
 }
 
 function showEditModal(id, name, type, enabled, config) {
@@ -343,17 +386,16 @@ function showEditModal(id, name, type, enabled, config) {
     document.getElementById('editChannelType').value = type;
     document.getElementById('editChannelEnabled').checked = enabled;
 
+    showTypeFields(EDIT_FIELDS, type);
     if (type === 'telegram') {
-        document.getElementById('editTelegramFields').classList.remove('hidden');
-        document.getElementById('editMatrixFields').classList.add('hidden');
         document.getElementById('editBotToken').value = config.bot_token || '';
         document.getElementById('editChatId').value = config.chat_id || '';
     } else if (type === 'matrix') {
-        document.getElementById('editTelegramFields').classList.add('hidden');
-        document.getElementById('editMatrixFields').classList.remove('hidden');
         document.getElementById('editServerUrl').value = config.server_url || '';
         document.getElementById('editRoomId').value = config.room_id || '';
         document.getElementById('editMatrixBotToken').value = config.bot_token || '';
+    } else if (type === 'discord') {
+        document.getElementById('editWebhookUrl').value = config.webhook_url || '';
     }
 
     document.getElementById('editModal').classList.remove('hidden');
@@ -365,35 +407,7 @@ function hideEditModal() {
 }
 
 function toggleTypeSpecificFields() {
-    const type = document.getElementById('channelType').value;
-    const telegramFields = document.getElementById('telegramFields');
-    const matrixFields = document.getElementById('matrixFields');
-
-    if (type === 'telegram') {
-        telegramFields.classList.remove('hidden');
-        matrixFields.classList.add('hidden');
-        document.getElementById('botToken').required = true;
-        document.getElementById('chatId').required = true;
-        document.getElementById('serverUrl').required = false;
-        document.getElementById('roomId').required = false;
-        document.getElementById('matrixBotToken').required = false;
-    } else if (type === 'matrix') {
-        telegramFields.classList.add('hidden');
-        matrixFields.classList.remove('hidden');
-        document.getElementById('botToken').required = false;
-        document.getElementById('chatId').required = false;
-        document.getElementById('serverUrl').required = true;
-        document.getElementById('roomId').required = true;
-        document.getElementById('matrixBotToken').required = true;
-    } else {
-        telegramFields.classList.add('hidden');
-        matrixFields.classList.add('hidden');
-        document.getElementById('botToken').required = false;
-        document.getElementById('chatId').required = false;
-        document.getElementById('serverUrl').required = false;
-        document.getElementById('roomId').required = false;
-        document.getElementById('matrixBotToken').required = false;
-    }
+    showTypeFields(ADD_FIELDS, document.getElementById('channelType').value);
 }
 
 document.getElementById('addChannelForm').addEventListener('submit', async function(e) {
@@ -417,6 +431,10 @@ document.getElementById('addChannelForm').addEventListener('submit', async funct
             server_url: document.getElementById('serverUrl').value,
             room_id: document.getElementById('roomId').value,
             bot_token: document.getElementById('matrixBotToken').value
+        };
+    } else if (type === 'discord') {
+        formData.config = {
+            webhook_url: document.getElementById('webhookUrl').value
         };
     }
 
@@ -474,6 +492,10 @@ document.getElementById('editChannelForm').addEventListener('submit', async func
             server_url: document.getElementById('editServerUrl').value,
             room_id: document.getElementById('editRoomId').value,
             bot_token: document.getElementById('editMatrixBotToken').value
+        };
+    } else if (type === 'discord') {
+        formData.config = {
+            webhook_url: document.getElementById('editWebhookUrl').value
         };
     }
 

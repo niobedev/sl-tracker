@@ -68,4 +68,13 @@ class NotificationChannelApiTest extends ApiTestCase
         $this->apiRequest('POST', '/api/notification-channels/999/test');
         $this->assertApiResponse(404);
     }
+
+    public function testDiscordChannelIsSupported(): void
+    {
+        // An invalid URL keeps the test offline: the notifier must refuse it without sending anything.
+        $channel = $this->createTestNotificationChannel('Discord', 'discord', ['webhook_url' => 'https://example.com']);
+
+        $this->apiRequest('POST', "/api/notification-channels/{$channel->getId()}/test");
+        $this->assertApiResponse(200, ['success' => false]);
+    }
 }
