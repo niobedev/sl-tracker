@@ -3,6 +3,8 @@
 namespace App\Tests\Api;
 
 use App\Tests\ApiTestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 class EventsApiTest extends ApiTestCase
 {
@@ -122,5 +124,34 @@ class EventsApiTest extends ApiTestCase
             ->getRepository(\App\Entity\Event::class)
             ->findAll();
         $this->assertCount(2, $events);
+    }
+
+    public function testEventNotifiesEveryChannelEvenIfOneFails(): void
+    {
+        $avatarKey = '12345678-1234-1234-1234-123456789012';
+        $this->createTestAvatar($avatarKey)->setNotificationChannels([
+            $this->createTestNotificationChannel('A telegram', 'telegram', ['bot_token' => 'token', 'chat_id' => '1']),
+            $this->createTestNotificationChannel('B disabled', 'telegram', ['bot_token' => 'disabled', 'chat_id' => '1'])->setEnabled(false),
+            $this->createTestNotificationChannel('C discord', 'discord', ['webhook_url' => 'https://discord.com/api/webhooks/123/abc']),
+        ]);
+        $this->entityManager->flush();
+
+        $hosts = [];
+        self::$client->getContainer()->set('http_client', new MockHttpClient(
+            function (string $method, string $url) use (&$hosts) {
+                $hosts[] = parse_url($url, PHP_URL_HOST);
+
+                return new MockResponse('{}', ['http_code' => count($hosts) === 1 ? 500 : 200]);
+            }
+        ));
+
+        $this->apiRequest('POST', '/api/events', json_encode([[
+            'event_ts' => '2026-04-16T12:00:00Z',
+            'action' => 'login',
+            'avatarKey' => $avatarKey,
+        ]]));
+
+        $this->assertApiResponse(201, ['received' => 1]);
+        $this->assertSame(['api.telegram.org', 'discord.com'], $hosts);
     }
 }

@@ -236,23 +236,24 @@ class ApiController extends AbstractController
             'action' => $action,
             'tracked_found' => $tracked !== null,
             'tracking_enabled' => $tracked?->isTrackingEnabled(),
-            'notification_channel' => $tracked?->getNotificationChannel()?->getId(),
+            'notification_channels' => $tracked?->getNotificationChannels()->map(fn ($channel) => $channel->getId())->getValues(),
         ]);
         
-        if ($tracked && $tracked->isTrackingEnabled() && $tracked->getNotificationChannel()) {
+        $channels = $tracked?->isTrackingEnabled() ? $tracked->getNotificationChannels() : [];
+        foreach ($channels as $channel) {
+            // Caught per channel, so one failing does not stop the rest.
             try {
-                $notifier = $this->notificationService->getNotifier(
-                    $tracked->getNotificationChannel()->getType()
-                );
+                $notifier = $this->notificationService->getNotifier($channel->getType());
 
                 if ($action === 'login') {
-                    $notifier->sendLogin($tracked, $event);
+                    $notifier->sendLogin($tracked, $channel, $event);
                 } else {
-                    $notifier->sendLogout($tracked, $event);
+                    $notifier->sendLogout($tracked, $channel, $event);
                 }
             } catch (\Throwable $e) {
                 $this->logger->error('Notification failed', [
                     'avatar_key' => $avatarKey,
+                    'channel_id' => $channel->getId(),
                     'exception' => $e->getMessage(),
                 ]);
                 error_log("Notification failed: " . $e->getMessage());

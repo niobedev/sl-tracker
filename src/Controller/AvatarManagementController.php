@@ -81,8 +81,12 @@ class AvatarManagementController extends AbstractController
             $this->avatarTrackingService->toggleTracking($key, (bool)$data['trackingEnabled']);
         }
 
-        if (array_key_exists('notificationChannelId', $data)) {
-            $this->avatarTrackingService->setNotificationChannel($key, $data['notificationChannelId'] ?? null);
+        if (array_key_exists('notificationChannelIds', $data)) {
+            try {
+                $this->avatarTrackingService->setNotificationChannels($key, $data['notificationChannelIds']);
+            } catch (\InvalidArgumentException $e) {
+                return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+            }
         }
 
         $avatarData = $this->avatarTrackingService->getAvatarWithProfile($key);
@@ -97,11 +101,10 @@ class AvatarManagementController extends AbstractController
             'id' => $avatar->getId(),
             'avatarKey' => $avatar->getAvatarKey(),
             'trackingEnabled' => $avatar->isTrackingEnabled(),
-            'notificationChannel' => $avatar->getNotificationChannel() ? [
-                'id' => $avatar->getNotificationChannel()->getId(),
-                'name' => $avatar->getNotificationChannel()->getName(),
-                'type' => $avatar->getNotificationChannel()->getType(),
-            ] : null,
+            'notificationChannels' => array_map(
+                fn ($channel) => $channel->toSummary(),
+                $avatar->getNotificationChannels()->getValues(),
+            ),
             'profile' => $profile ? [
                 'name' => $profile->getName(),
                 'username' => $profile->getUsername() ?? '',

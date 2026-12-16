@@ -71,11 +71,15 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="flex items-center gap-2">
-                            <span class="text-sm text-gray-900 dark:text-white">
-                                {% if avatar.notificationChannel %}{{ avatar.notificationChannel.name }} ({{ avatar.notificationChannel.type }}){% else %}None{% endif %}
-                            </span>
+                            <div class="text-sm text-gray-900 dark:text-white">
+                                {% for channel in avatar.notificationChannels %}
+                                <div>{{ channel.name }} ({{ channel.type }})</div>
+                                {% else %}
+                                None
+                                {% endfor %}
+                            </div>
                             <button type="button"
-                                    onclick="showChannelModal('{{ avatar.avatarKey }}')"
+                                    onclick="showChannelModal('{{ avatar.avatarKey }}', {{ avatar.notificationChannels|map(c => c.id)|join(',')|json_encode }})"
                                     class="text-xs text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300">
                                 Edit
                             </button>
@@ -169,25 +173,25 @@
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
         <div class="px-4 py-5 sm:p-6">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-medium text-gray-900 dark:text-white">Notification Channel</h3>
+                <h3 class="text-lg font-medium text-gray-900 dark:text-white">Notification Channels</h3>
                 <button onclick="hideChannelModal()" class="text-gray-400 hover:text-gray-500">
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Select a notification channel for this avatar:</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Choose where to send this avatar's login and logout notifications. Leave all unticked for none.</p>
             <div id="channelList" class="space-y-2 mb-6">
                 {% for channel in channels %}
                 <label class="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <input type="radio" name="selectedChannel" value="{{ channel.id }}" class="h-4 w-4 text-indigo-600">
+                    <input type="checkbox" name="selectedChannel" value="{{ channel.id }}" class="h-4 w-4 text-indigo-600">
                     <span class="text-sm text-gray-900 dark:text-white">{{ channel.name }} ({{ channel.type }})</span>
                 </label>
+                {% else %}
+                <p class="text-sm text-gray-900 dark:text-white">
+                    No channels yet. <a href="{{ path('app_notification_channels_index') }}" class="text-indigo-600 dark:text-indigo-400">Add one</a> first.
+                </p>
                 {% endfor %}
-                <label class="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <input type="radio" name="selectedChannel" value="" class="h-4 w-4 text-indigo-600">
-                    <span class="text-sm text-gray-900 dark:text-white">None</span>
-                </label>
             </div>
             <div class="flex justify-end space-x-3">
                 <button type="button" onclick="hideChannelModal()"
@@ -301,11 +305,11 @@ async function toggleTracking(avatarKey, enabled) {
 // Channel modal functions
 let channelModalAvatarKey = null;
 
-function showChannelModal(avatarKey) {
+function showChannelModal(avatarKey, channelIds) {
     channelModalAvatarKey = avatarKey;
-    const radios = document.getElementsByName('selectedChannel');
-    for (var radio of radios) {
-        radio.checked = false;
+    const current = channelIds.split(',');
+    for (const box of document.getElementsByName('selectedChannel')) {
+        box.checked = current.includes(box.value);
     }
     document.getElementById('channelModal').classList.remove('hidden');
 }
@@ -316,15 +320,13 @@ function hideChannelModal() {
 }
 
 function saveChannelFromModal() {
-    var selected = document.querySelector('input[name="selectedChannel"]:checked');
-    if (!selected) return;
-    
-    var channelId = selected.value;
-    
+    const selected = document.querySelectorAll('input[name="selectedChannel"]:checked');
+    const channelIds = Array.from(selected, box => Number(box.value));
+
     fetch('/avatars/' + channelModalAvatarKey, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notificationChannelId: channelId || null })
+        body: JSON.stringify({ notificationChannelIds: channelIds })
     })
     .then(function(response) {
         if (!response.ok) throw new Error('Failed to save');

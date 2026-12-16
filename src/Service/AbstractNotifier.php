@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\NotificationChannel;
 use App\Entity\TrackedAvatar;
 use App\Repository\AvatarProfileRepository;
 use Psr\Log\LoggerInterface;
@@ -23,10 +24,9 @@ abstract class AbstractNotifier implements NotificationChannelInterface
         $this->logger = $logger;
     }
 
-    public function sendLogin(TrackedAvatar $avatar, array $event): void
+    public function sendLogin(TrackedAvatar $avatar, NotificationChannel $channel, array $event): void
     {
-        $channel = $avatar->getNotificationChannel();
-        if (!$channel || !$channel->isEnabled()) {
+        if (!$channel->isEnabled()) {
             return;
         }
 
@@ -51,10 +51,9 @@ abstract class AbstractNotifier implements NotificationChannelInterface
         $this->send($avatarKey, 'login', $message, $event, $parsedConfig);
     }
 
-    public function sendLogout(TrackedAvatar $avatar, array $event): void
+    public function sendLogout(TrackedAvatar $avatar, NotificationChannel $channel, array $event): void
     {
-        $channel = $avatar->getNotificationChannel();
-        if (!$channel || !$channel->isEnabled()) {
+        if (!$channel->isEnabled()) {
             return;
         }
 

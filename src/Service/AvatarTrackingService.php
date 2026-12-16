@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\AvatarProfile;
 use App\Entity\TrackedAvatar;
 use App\Repository\AvatarProfileRepository;
+use App\Repository\NotificationChannelRepository;
 use App\Repository\TrackedAvatarRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -14,6 +15,7 @@ class AvatarTrackingService
         private readonly SecondLifeProfileService $secondLifeProfileService,
         private readonly TrackedAvatarRepository $trackedAvatarRepository,
         private readonly AvatarProfileRepository $avatarProfileRepository,
+        private readonly NotificationChannelRepository $notificationChannelRepository,
         private readonly EntityManagerInterface $em,
         private readonly TrackingConfigService $trackingConfigService,
     ) {}
@@ -74,23 +76,29 @@ class AvatarTrackingService
         }
     }
 
-    public function setNotificationChannel(string $avatarKey, ?int $channelId): void
+    /**
+     * Replaces the avatar's channels. An empty list turns its notifications off.
+     *
+     * @throws \InvalidArgumentException if the list is malformed or names an unknown channel
+     */
+    public function setNotificationChannels(string $avatarKey, mixed $channelIds): void
     {
+        if (!is_array($channelIds) || array_filter($channelIds, is_int(...)) !== $channelIds) {
+            throw new \InvalidArgumentException('notificationChannelIds must be a list of channel IDs');
+        }
+
         $avatar = $this->trackedAvatarRepository->findOneByAvatarKey($avatarKey);
         if (!$avatar) {
             throw new \RuntimeException("Avatar {$avatarKey} not found");
         }
 
-        if ($channelId === null) {
-            $avatar->setNotificationChannel(null);
-        } else {
-            $channel = $this->em->find(\App\Entity\NotificationChannel::class, $channelId);
-            if (!$channel) {
-                throw new \RuntimeException("Notification channel not found");
-            }
-            $avatar->setNotificationChannel($channel);
+        $channelIds = array_unique($channelIds);
+        $channels = $this->notificationChannelRepository->findBy(['id' => $channelIds]);
+        if (count($channels) !== count($channelIds)) {
+            throw new \InvalidArgumentException('Notification channel not found');
         }
 
+        $avatar->setNotificationChannels($channels);
         $this->em->flush();
     }
 

@@ -43,10 +43,11 @@ class DiscordNotifierTest extends TestCase
         $login = new MockResponse('{"id": "1"}');
         $logout = new MockResponse('{"id": "2"}');
         $notifier = $this->notifier([$login, $logout], 'foo_bar *baz*');
-        $avatar = $this->avatar($this->channel(self::WEBHOOK));
+        $avatar = $this->avatar();
+        $channel = $this->channel(self::WEBHOOK);
 
-        $notifier->sendLogin($avatar, []);
-        $notifier->sendLogout($avatar, []);
+        $notifier->sendLogin($avatar, $channel, []);
+        $notifier->sendLogout($avatar, $channel, []);
 
         $this->assertSame('🟢 foo\_bar \*baz\* has logged in.', json_decode($login->getRequestOptions()['body'], true)['content']);
         $this->assertSame('🔴 foo\_bar \*baz\* has logged out.', json_decode($logout->getRequestOptions()['body'], true)['content']);
@@ -57,7 +58,7 @@ class DiscordNotifierTest extends TestCase
         $client = new MockHttpClient();
         $notifier = new DiscordNotifier($client, $this->createStub(AvatarProfileRepository::class), new NullLogger());
 
-        $notifier->sendLogin($this->avatar($this->channel(self::WEBHOOK)->setEnabled(false)), []);
+        $notifier->sendLogin($this->avatar(), $this->channel(self::WEBHOOK)->setEnabled(false), []);
 
         $this->assertSame(0, $client->getRequestsCount());
     }
@@ -114,12 +115,8 @@ class DiscordNotifierTest extends TestCase
             ->setConfig(['webhook_url' => $webhookUrl]);
     }
 
-    private function avatar(NotificationChannel $channel): TrackedAvatar
+    private function avatar(): TrackedAvatar
     {
-        $avatar = new TrackedAvatar();
-        $avatar->setAvatarKey('12345678-1234-1234-1234-123456789012');
-        $avatar->setNotificationChannel($channel);
-
-        return $avatar;
+        return (new TrackedAvatar())->setAvatarKey('12345678-1234-1234-1234-123456789012');
     }
 }

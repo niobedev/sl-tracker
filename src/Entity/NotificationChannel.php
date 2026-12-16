@@ -104,6 +104,16 @@ class NotificationChannel
         return $this;
     }
 
+    /** What the avatar endpoints expose. Leaves out the config, which holds tokens. */
+    public function toSummary(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'type' => $this->type,
+        ];
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;

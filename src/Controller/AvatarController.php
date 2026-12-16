@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Entity\TrackedAvatar;
 use App\Repository\TrackedAvatarRepository;
 
 #[Route('/api/avatars', name: 'api_avatars_')]
@@ -20,7 +20,6 @@ class AvatarController extends AbstractController
         private readonly ApiAuthService $apiAuthService,
         private readonly AvatarTrackingService $avatarTrackingService,
         private readonly TrackedAvatarRepository $trackedAvatarRepository,
-        private readonly EntityManagerInterface $em,
     ) {}
 
     private function validateApi(Request $request): ?JsonResponse
@@ -43,11 +42,7 @@ class AvatarController extends AbstractController
                 'id' => $avatar->getId(),
                 'avatarKey' => $avatar->getAvatarKey(),
                 'trackingEnabled' => $avatar->isTrackingEnabled(),
-                'notificationChannel' => $avatar->getNotificationChannel() ? [
-                    'id' => $avatar->getNotificationChannel()->getId(),
-                    'name' => $avatar->getNotificationChannel()->getName(),
-                    'type' => $avatar->getNotificationChannel()->getType(),
-                ] : null,
+                'notificationChannels' => $this->channelSummaries($avatar),
                 'createdAt' => $avatar->getCreatedAt()->getTimestamp(),
                 'updatedAt' => $avatar->getUpdatedAt()->getTimestamp(),
             ];
@@ -105,7 +100,7 @@ class AvatarController extends AbstractController
         if ($error) return $error;
 
         $data = json_decode($request->getContent(), true);
-        $avatar = $this->trackedAvatarRepository->find(strtolower($key));
+        $avatar = $this->trackedAvatarRepository->findOneByAvatarKey($key);
 
         if (!$avatar) {
             return $this->json(['error' => 'Avatar not found'], Response::HTTP_NOT_FOUND);
@@ -116,22 +111,25 @@ class AvatarController extends AbstractController
             $this->avatarTrackingService->toggleTracking($lowerKey, (bool)$data['trackingEnabled']);
         }
 
-        if (array_key_exists('notificationChannelId', $data)) {
-            $this->avatarTrackingService->setNotificationChannel($lowerKey, $data['notificationChannelId'] ?? null);
+        if (array_key_exists('notificationChannelIds', $data)) {
+            try {
+                $this->avatarTrackingService->setNotificationChannels($lowerKey, $data['notificationChannelIds']);
+            } catch (\InvalidArgumentException $e) {
+                return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+            }
         }
-
-        $this->em->refresh($avatar);
 
         return $this->json([
             'id' => $avatar->getId(),
             'avatarKey' => $avatar->getAvatarKey(),
             'trackingEnabled' => $avatar->isTrackingEnabled(),
-            'notificationChannel' => $avatar->getNotificationChannel() ? [
-                'id' => $avatar->getNotificationChannel()->getId(),
-                'name' => $avatar->getNotificationChannel()->getName(),
-                'type' => $avatar->getNotificationChannel()->getType(),
-            ] : null,
+            'notificationChannels' => $this->channelSummaries($avatar),
             'updatedAt' => $avatar->getUpdatedAt()->getTimestamp(),
         ]);
+    }
+
+    private function channelSummaries(TrackedAvatar $avatar): array
+    {
+        return array_map(fn ($channel) => $channel->toSummary(), $avatar->getNotificationChannels()->getValues());
     }
 }

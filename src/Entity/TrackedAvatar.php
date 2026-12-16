@@ -3,7 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\TrackedAvatarRepository;
-use Doctrine\DBAL\Types\Types;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TrackedAvatarRepository::class)]
@@ -23,9 +24,13 @@ class TrackedAvatar
     #[ORM\Column(name: 'tracking_enabled', type: 'boolean')]
     private bool $trackingEnabled = true;
 
-    #[ORM\ManyToOne(targetEntity: NotificationChannel::class)]
-    #[ORM\JoinColumn(name: 'notification_channel_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
-    private ?NotificationChannel $notificationChannel = null;
+    /** @var Collection<int, NotificationChannel> */
+    #[ORM\ManyToMany(targetEntity: NotificationChannel::class)]
+    #[ORM\JoinTable(name: 'tracked_avatar_notification_channel')]
+    #[ORM\JoinColumn(name: 'tracked_avatar_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'notification_channel_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\OrderBy(['name' => 'ASC'])]
+    private Collection $notificationChannels;
 
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
@@ -35,6 +40,7 @@ class TrackedAvatar
 
     public function __construct()
     {
+        $this->notificationChannels = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
     }
@@ -72,14 +78,30 @@ class TrackedAvatar
         return $this;
     }
 
-    public function getNotificationChannel(): ?NotificationChannel
+    /** @return Collection<int, NotificationChannel> */
+    public function getNotificationChannels(): Collection
     {
-        return $this->notificationChannel;
+        return $this->notificationChannels;
     }
 
-    public function setNotificationChannel(?NotificationChannel $notificationChannel): static
+    /** @param NotificationChannel[] $channels */
+    public function setNotificationChannels(array $channels): static
     {
-        $this->notificationChannel = $notificationChannel;
+        foreach ($this->notificationChannels as $current) {
+            if (!in_array($current, $channels, true)) {
+                $this->notificationChannels->removeElement($current);
+            }
+        }
+
+        foreach ($channels as $channel) {
+            if (!$this->notificationChannels->contains($channel)) {
+                $this->notificationChannels->add($channel);
+            }
+        }
+
+        // Doctrine does not run PreUpdate when only a collection changed.
+        $this->updatedAt = new \DateTimeImmutable();
+
         return $this;
     }
 

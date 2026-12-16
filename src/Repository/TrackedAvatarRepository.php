@@ -28,7 +28,7 @@ class TrackedAvatarRepository extends ServiceEntityRepository
     public function findAllWithProfile(): array
     {
         return $this->createQueryBuilder('ta')
-            ->leftJoin('ta.notificationChannel', 'nc')
+            ->leftJoin('ta.notificationChannels', 'nc')
             ->addSelect('nc')
             ->orderBy('ta.createdAt', 'DESC')
             ->getQuery()
@@ -38,7 +38,7 @@ class TrackedAvatarRepository extends ServiceEntityRepository
     public function findOneWithProfile(string $avatarKey): ?TrackedAvatar
     {
         return $this->createQueryBuilder('ta')
-            ->leftJoin('ta.notificationChannel', 'nc')
+            ->leftJoin('ta.notificationChannels', 'nc')
             ->addSelect('nc')
             ->where('ta.avatarKey = :key')
             ->setParameter('key', strtolower($avatarKey))

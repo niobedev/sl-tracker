@@ -41,6 +41,7 @@ Telegram (send notifications)
 - `event` - Login/logout events with timestamps
 - `tracked_avatar` - Avatars being monitored
 - `notification_channel` - Notification destinations (Telegram, Matrix, Discord)
+- `tracked_avatar_notification_channel` - Which channels each avatar notifies
 - `avatar_profile` - Cached Second Life profile data (name, username, avatar image, bio)
 - `user` - Application users
 
@@ -134,7 +135,7 @@ Navigate to **Avatars** page:
 - Enter avatar UUID and click **Add Avatar**
 - The system will fetch the profile from Second Life
 - Enable/disable tracking using the toggle
-- Assign a notification channel from the dropdown
+- Click **Edit** in the Notification column and tick one or more channels
 
 ### 3. Deploy LSL Script
 
@@ -223,6 +224,15 @@ GET /api/avatars          # List all avatars
 POST /api/avatars         # Add avatar
 DELETE /api/avatars/{key} # Remove avatar
 PATCH /api/avatars/{key}  # Update avatar settings
+```
+
+`PATCH` accepts `trackingEnabled` and `notificationChannelIds`. The channel list replaces the current one, and an empty list turns notifications off:
+
+```json
+{
+  "trackingEnabled": true,
+  "notificationChannelIds": [1, 2]
+}
 ```
 
 #### Notification Channels
